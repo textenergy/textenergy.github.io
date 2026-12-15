@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Words in Context / Palabras en Contexto</title>
+<style>
+/* ===== Basic look: one column, big tap targets, phone first ===== */
+:root {
+  --ink: #1f2a33;
+  --muted: #5b6770;
+  --bg: #f7f5f0;
+  --card: #ffffff;
+  --accent: #1f6f8b;      /* buttons, links */
+  --accent-soft: #e3f0f4;
+  --key: #fff1b8;         /* highlight behind key words */
+  --good: #2e7d32;
+  --miss: #c25e00;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 560px; margin: 0 auto; padding: 16px 14px 80px; }
+h1 { font-size: 1.35rem; margin: 4px 0 0; }
+.es { font-style: italic; color: var(--muted); }   /* Spanish line under English, as on textenergy.github.io */
+h1 + .es { margin: 0 0 14px; }
+label, .label { display: block; font-weight: 600; margin: 14px 0 6px; }
+label .es, .label .es { font-weight: 400; }
+label > .es { display: block; }
+.viewbar .chips { flex-wrap: nowrap; gap: 6px; }
+.viewbar .chip { flex: 1; padding: 6px 4px; font-size: .85rem; }
+.viewbar .chip small { font-size: .7rem; }
+
+/* Input row: text box + microphone */
+.input-row { display: flex; gap: 8px; }
+.input-row input {
+  flex: 1; min-width: 0; font-size: 1.05rem; padding: 12px;
+  border: 2px solid #c9d3d8; border-radius: var(--radius); background: #fff;
+}
+button {
+  font: inherit; font-size: 1rem; border: 0; border-radius: var(--radius);
+  padding: 12px 14px; background: var(--accent); color: #fff; cursor: pointer;
+  min-height: 48px;              /* comfortable thumb size */
+}
+button.secondary { background: var(--accent-soft); color: var(--accent); }
+button:disabled { opacity: .45; }
+#micBtn, #addBtn { width: 52px; font-size: 1.4rem; padding: 0; }
+#addBtn { background: var(--accent-soft); color: var(--accent); }
+#micBtn.listening { background: #b3261e; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .6; } }
+.hint { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+
+/* Chips: small toggle buttons for place and language */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  background: #fff; color: var(--ink); border: 2px solid #c9d3d8;
+  min-height: 42px; padding: 8px 12px; font-size: .95rem;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip small { display: block; font-style: italic; font-size: .78rem; opacity: .85; }
+
+/* Sticky view-mode bar so learners can switch while scrolling */
+.viewbar {
+  position: sticky; top: 0; z-index: 5; background: var(--bg);
+  padding: 10px 0; margin-top: 16px; border-bottom: 1px solid #ddd;
+}
+
+/* Sentence cards */
+.card {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  margin: 12px 0; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+.card .word-tag { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.card .en { font-size: 1.2rem; margin: 6px 0 2px; }
+.card .es { margin: 0 0 10px; }
+.card .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.card .actions button { flex: 1 1 auto; font-size: .95rem; padding: 10px; }
+.guess-flag {
+  display: inline-block; font-size: .75rem; background: #fde7d9; color: #8a3b00;
+  border-radius: 8px; padding: 2px 8px; margin-left: 6px;
+}
+
+/* Key word display modes, switched by a class on <body> */
+.key { background: var(--key); border-radius: 4px; padding: 0 3px; font-weight: 700; }
+body.mode-blank .card .en .key {
+  color: transparent; background: #e6e9eb; border-bottom: 3px solid var(--accent);
+  cursor: pointer; min-width: 3em; display: inline-block;
+}
+body.mode-blank .card .en .key.revealed { color: var(--ink); background: var(--key); }
+body.mode-listen .card .en, body.mode-listen .card .es { display: none; }
+body.hide-es .card .es { display: none; }
+.listen-note { display: none; color: var(--muted); font-style: italic; margin: 6px 0 10px; }
+body.mode-listen .listen-note { display: block; }
+
+/* Speaking-practice feedback */
+.feedback { margin-top: 10px; font-size: 1rem; }
+.feedback .ok { color: var(--good); font-weight: 700; }
+.feedback .no { color: var(--miss); text-decoration: underline wavy; }
+
+/* Preview: check words before making sentences */
+.preview { background: var(--card); border-radius: var(--radius); padding: 10px 12px; margin-top: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.preview h2 { font-size: 1.05rem; margin: 2px 0 4px; }
+.preview h2 .es { display: block; font-weight: 400; font-size: .9rem; }
+.wordrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid #eee; }
+.wordrow:first-of-type { border-top: 0; }
+.wordrow .status { width: 1.6em; text-align: center; font-size: 1.1rem; }
+.wordrow .wtext { flex: 1 1 8em; min-width: 0; font-weight: 600; }
+.wordrow .wtext small { display: block; font-weight: 400; font-style: italic; color: var(--muted); font-size: .8rem; }
+.wordrow .icon { width: 44px; min-height: 44px; padding: 0; background: var(--accent-soft); color: var(--accent); font-size: 1.1rem; }
+.wordrow input { flex: 1 1 8em; min-width: 0; font-size: 1.05rem; padding: 8px; border: 2px solid var(--accent); border-radius: 10px; }
+.wordrow .suggest { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 2em; font-size: .9rem; }
+.wordrow .suggest button { min-height: 40px; padding: 6px 10px; font-size: .95rem; background: #fff6d6; color: var(--ink); border: 1px solid #e5c95c; }
+.legend { font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
+.empty { color: var(--muted); text-align: center; padding: 24px 0; }
+footer { font-size: .8rem; color: var(--muted); margin-top: 30px; }
+</style>
+</head>
+<body class="mode-show">
+<main>
+
+<h1>Words in Context</h1>
+<p class="es">Palabras en Contexto</p>
+
+<!-- ============ 1. INPUT ============ -->
+<label for="wordInput">Type or say words from your day
+  <span class="es">Escriba o diga palabras de su día</span></label>
+<div class="input-row">
+  <input id="wordInput" type="text" autocomplete="off"
+         placeholder="shovel, gloves, day off" spellcheck="true" autocapitalize="off">
+  <button id="addBtn" aria-label="Add / Agregar" title="Add / Agregar">＋</button>
+  <button id="micBtn" aria-label="Speak / Hablar" title="Speak / Hablar">🎤</button>
+</div>
+<p class="hint" id="micHint">Separate words with commas or “and”. / Separe con comas o “and”.</p>
+
+<!-- ============ 1b. PREVIEW: check the words before making sentences ============ -->
+<section class="preview" id="preview" hidden>
+  <h2>Check your words <span class="es">Revise sus palabras</span></h2>
+  <div id="wordList"></div>
+  <p class="legend">✓ found · ? check spelling · ✎ new word (general sentences) — 🔊 hear it · ✏️ fix · ✕ remove<br>
+    <span class="es">✓ encontrada · ? revise · ✎ palabra nueva — 🔊 escuchar · ✏️ corregir · ✕ quitar</span></p>
+</section>
+
+<span class="label">I will speak in <span class="es">Voy a hablar en</span></span>
+<div class="chips" id="langChips">
+  <button class="chip" data-lang="en-US" aria-pressed="true">English</button>
+  <button class="chip" data-lang="es-US" aria-pressed="false">Español</button>
+</div>
+
+<span class="label">Where? <span class="es">¿Dónde?</span></span>
+<div class="chips" id="placeChips">
+  <button class="chip" data-place="any"   aria-pressed="true">Anywhere<small>Cualquier lugar</small></button>
+  <button class="chip" data-place="work"  aria-pressed="false">Work<small>Trabajo</small></button>
+  <button class="chip" data-place="home"  aria-pressed="false">Home<small>Casa</small></button>
+  <button class="chip" data-place="store" aria-pressed="false">Store<small>Tienda</small></button>
+  <button class="chip" data-place="clinic" aria-pressed="false">Clinic<small>Clínica</small></button>
+</div>
+
+<p style="margin-top:16px"><button id="makeBtn" style="width:100%" disabled>Make sentences ▶ <span class="es" style="color:#fff">Crear oraciones</span></button></p>
+
+<!-- ============ 2. VIEW MODES (sticky) ============ -->
+<div class="viewbar">
+  <div class="chips" id="modeChips">
+    <button class="chip" data-mode="show"   aria-pressed="true">Show<small>Mostrar</small></button>
+    <button class="chip" data-mode="blank"  aria-pressed="false">Blanks<small>Espacios</small></button>
+    <button class="chip" data-mode="listen" aria-pressed="false">Listen only<small>Solo escuchar</small></button>
+    <button class="chip" id="esToggle" aria-pressed="true">Español<small>ver / ocultar</small></button>
+  </div>
+</div>
+
+<!-- ============ 3. OUTPUT ============ -->
+<section id="results">
+  <p class="empty">Your sentences will appear here.<br><span class="es">Sus oraciones aparecerán aquí.</span></p>
+</section>
+
+<footer>
+  Mockup, December 2026. Words go to a check list first (preview); sentences are made only from checked words. Sentences come from a small built-in phrase bank; words not in the bank get a
+  general template sentence, marked <span class="guess-flag">template</span>.
+</footer>
+</main>
+
+<script>
+/* =====================================================================
+   PHRASE BANK
+   Think of this as an XML document written in JavaScript notation.
+   Each entry is one word or phrase:
+     en       = English headword (what we match against)
+     es       = Spanish equivalent (also matched, for Spanish speakers)
+     alt      = other forms that should match (plurals, Spanish variants)
+     lines    = sentences. Square brackets [ ] mark the key word(s).
+                place = where the sentence happens (work/home/store/clinic)
+   In XML this might look like:
+     <entry en="shovel" es="pala">
+       <line place="work"><en>Put the [shovel] in the truck.</en>
+                          <es>Pon la [pala] en el camión.</es></line>
+     </entry>
+   A real version could keep the bank in XML and use XSLT to produce this.
+   ===================================================================== */
+const phraseBank = [
+  { en: "shovel", es: "pala", alt: ["shovels", "palas"], lines: [
+    { place: "work", en: "Put the [shovel] in the back of the truck.", es: "Pon la [pala] en la parte de atrás del camión." },
+    { place: "work", en: "This [shovel] is broken. Can I get a new one?", es: "Esta [pala] está rota. ¿Me puede dar otra?" },
+    { place: "home", en: "I need a [shovel] to clear the snow.", es: "Necesito una [pala] para quitar la nieve." } ] },
+  { en: "gloves", es: "guantes", alt: ["glove", "guante"], lines: [
+    { place: "work", en: "Wear your [gloves] when you cut the bushes.", es: "Ponte los [guantes] cuando cortes los arbustos." },
+    { place: "store", en: "How much are these work [gloves]?", es: "¿Cuánto cuestan estos [guantes] de trabajo?" } ] },
+  { en: "rake", es: "rastrillo", alt: ["rakes", "rastrillos"], lines: [
+    { place: "work", en: "Use the [rake] to pick up the leaves.", es: "Usa el [rastrillo] para recoger las hojas." },
+    { place: "home", en: "Can I borrow your [rake] this weekend?", es: "¿Me prestas tu [rastrillo] este fin de semana?" } ] },
+  { en: "wheelbarrow", es: "carretilla", alt: ["carretilla de mano"], lines: [
+    { place: "work", en: "Fill the [wheelbarrow] with mulch and bring it here.", es: "Llena la [carretilla] con mantillo y tráela aquí." },
+    { place: "work", en: "The [wheelbarrow] has a flat tire.", es: "La [carretilla] tiene una llanta ponchada." } ] },
+  { en: "cow", es: "vaca", alt: ["cows", "vacas"], lines: [
+    { place: "work", en: "That [cow] is limping. Tell the manager.", es: "Esa [vaca] está cojeando. Dile al encargado." },
+    { place: "work", en: "Move the [cows] to the milking parlor.", es: "Lleva las [vacas] a la sala de ordeño." } ] },
+  { en: "tractor", es: "tractor", alt: ["tractors", "tractores"], lines: [
+    { place: "work", en: "Check the oil before you start the [tractor].", es: "Revisa el aceite antes de arrancar el [tractor]." },
+    { place: "work", en: "The [tractor] is out of gas.", es: "El [tractor] no tiene gasolina." } ] },
+  { en: "day off", es: "día libre", alt: ["days off", "día de descanso"], lines: [
+    { place: "work", en: "Can I have a [day off] next Friday?", es: "¿Me puede dar un [día libre] el próximo viernes?" },
+    { place: "home", en: "Tomorrow is my [day off], so we can go to the park.", es: "Mañana es mi [día libre], así que podemos ir al parque." } ] },
+  { en: "overtime", es: "horas extra", alt: ["tiempo extra", "sobretiempo"], lines: [
+    { place: "work", en: "Do you want to work [overtime] on Saturday?", es: "¿Quieres trabajar [horas extra] el sábado?" },
+    { place: "work", en: "My paycheck doesn't show my [overtime].", es: "Mi cheque no muestra mis [horas extra]." } ] },
+  { en: "paycheck", es: "cheque de pago", alt: ["paychecks", "cheque", "pay check"], lines: [
+    { place: "work", en: "When do we get our [paycheck]?", es: "¿Cuándo recibimos el [cheque de pago]?" },
+    { place: "store", en: "Can I cash my [paycheck] here?", es: "¿Puedo cambiar mi [cheque de pago] aquí?" } ] },
+  { en: "schedule", es: "horario", alt: ["schedules", "horarios"], lines: [
+    { place: "work", en: "Where can I see my [schedule] for next week?", es: "¿Dónde puedo ver mi [horario] de la próxima semana?" },
+    { place: "clinic", en: "I need to change my [schedule] for the appointment.", es: "Necesito cambiar mi [horario] para la cita." } ] },
+  { en: "sick", es: "enfermo", alt: ["enferma", "ill"], lines: [
+    { place: "work", en: "I'm [sick] today. I can't come to work.", es: "Estoy [enfermo] hoy. No puedo ir a trabajar." },
+    { place: "clinic", en: "My son has been [sick] for three days.", es: "Mi hijo ha estado [enfermo] por tres días." } ] },
+  { en: "appointment", es: "cita", alt: ["appointments", "citas"], lines: [
+    { place: "clinic", en: "I have an [appointment] at ten o'clock.", es: "Tengo una [cita] a las diez." },
+    { place: "clinic", en: "Can I make an [appointment] for next week?", es: "¿Puedo hacer una [cita] para la próxima semana?" },
+    { place: "work", en: "I have a doctor's [appointment] on Tuesday morning.", es: "Tengo [cita] con el doctor el martes por la mañana." } ] },
+  { en: "prescription", es: "receta", alt: ["prescriptions", "receta médica"], lines: [
+    { place: "clinic", en: "Is my [prescription] ready?", es: "¿Está lista mi [receta]?" },
+    { place: "store", en: "The pharmacy is in the back. Bring your [prescription].", es: "La farmacia está al fondo. Traiga su [receta]." } ] },
+  { en: "receipt", es: "recibo", alt: ["receipts", "recibos", "ticket"], lines: [
+    { place: "store", en: "Do you want your [receipt] in the bag?", es: "¿Quiere su [recibo] en la bolsa?" },
+    { place: "store", en: "I want to return this. Here is the [receipt].", es: "Quiero devolver esto. Aquí está el [recibo]." } ] },
+  { en: "groceries", es: "mandado", alt: ["grocery", "comestibles", "despensa"], lines: [
+    { place: "store", en: "I buy [groceries] every Saturday.", es: "Hago el [mandado] cada sábado." },
+    { place: "home", en: "Can you help me carry the [groceries] inside?", es: "¿Me ayudas a meter el [mandado]?" } ] },
+  { en: "rent", es: "renta", alt: ["alquiler"], lines: [
+    { place: "home", en: "The [rent] is due on the first of the month.", es: "La [renta] se paga el primero de cada mes." },
+    { place: "home", en: "The landlord wants to raise the [rent].", es: "El dueño quiere subir la [renta]." } ] },
+  { en: "bus", es: "autobús", alt: ["buses", "camión", "autobus"], lines: [
+    { place: "any", en: "Which [bus] goes downtown?", es: "¿Qué [autobús] va al centro?" },
+    { place: "work", en: "I missed the [bus], so I'll be ten minutes late.", es: "Perdí el [autobús], así que llegaré diez minutos tarde." } ] }
+];
+
+/* Template sentences for words NOT in the phrase bank.
+   {w} = the learner's word. These are a GUESS at how a fallback could work:
+   they are grammatical for most nouns, but awkward for verbs or adjectives. */
+const templates = {
+  work:   [ { en: "Where do we keep the [{w}]?",      es: "¿Dónde guardamos [{w}]?" },
+            { en: "Can you show me how to use the [{w}]?", es: "¿Me puede enseñar a usar [{w}]?" } ],
+  home:   [ { en: "We need a new [{w}] at home.",     es: "Necesitamos [{w}] nuevo en casa." } ],
+  store:  [ { en: "Excuse me, where can I find [{w}]?", es: "Disculpe, ¿dónde encuentro [{w}]?" } ],
+  clinic: [ { en: "I have a question about [{w}].",   es: "Tengo una pregunta sobre [{w}]." } ],
+  any:    [ { en: "Excuse me, where can I find [{w}]?", es: "Disculpe, ¿dónde encuentro [{w}]?" },
+            { en: "I have a question about [{w}].",   es: "Tengo una pregunta sobre [{w}]." } ]
+};
+
+/* =====================================================================
+   SETTINGS chosen by the learner (like global parameters in XSLT)
+   ===================================================================== */
+let speakLang = "en-US";   // language the microphone listens for
+let place = "any";         // where the sentences happen
+
+/* Small helper: make a group of chip buttons act like radio buttons */
+function chipGroup(id, onPick) {
+  const box = document.getElementById(id);
+  box.addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (!chip || chip.id === "esToggle") return;
+    box.querySelectorAll(".chip:not(#esToggle)").forEach(c => c.setAttribute("aria-pressed", "false"));
+    chip.setAttribute("aria-pressed", "true");
+    onPick(chip);
+  });
+}
+chipGroup("langChips",  c => {
+  speakLang = c.dataset.lang;
+  document.getElementById("wordInput").lang = speakLang.slice(0, 2);   // phone spellcheck follows the language
+});
+chipGroup("placeChips", c => { place = c.dataset.place; if (lastWords.length) render(lastWords); });
+chipGroup("modeChips",  c => {
+  document.body.classList.remove("mode-show", "mode-blank", "mode-listen");
+  document.body.classList.add("mode-" + c.dataset.mode);
+});
+document.getElementById("esToggle").addEventListener("click", e => {
+  const btn = e.currentTarget;
+  const on = btn.getAttribute("aria-pressed") !== "true";
+  btn.setAttribute("aria-pressed", on);
+  document.body.classList.toggle("hide-es", !on);
+});
+
+/* =====================================================================
+   FINDING SENTENCES FOR THE WORDS
+   ===================================================================== */
+function normalize(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "") // drop accents
+          .replace(/[¿?¡!.]/g, "").trim();
+}
+
+/* Split "shovel, gloves and day off" into ["shovel","gloves","day off"] */
+function splitWords(text) {
+  return text.split(/,|;|\n|\band\b|\by\b/i).map(s => s.trim()).filter(Boolean);
+}
+
+/* Look a word up in the phrase bank, by English, Spanish, or alt forms */
+function lookup(word) {
+  const w = normalize(word);
+  return phraseBank.find(entry =>
+    [entry.en, entry.es, ...(entry.alt || [])].some(form => normalize(form) === w));
+}
+
+/* Pick up to 2 sentences for one word, preferring the chosen place */
+function sentencesFor(word) {
+  const entry = lookup(word);
+  if (entry) {
+    let lines = entry.lines.filter(l => place === "any" || l.place === place || l.place === "any");
+    if (lines.length === 0) lines = entry.lines;        // nothing for this place: use any
+    return { label: entry.en + " · " + entry.es, guess: false, lines: lines.slice(0, 2) };
+  }
+  // Not in the bank: fill in a template
+  const t = templates[place] || templates.any;
+  return {
+    label: word + " · (sin traducción)", guess: true,
+    lines: t.map(x => ({ en: x.en.replace("{w}", word), es: x.es.replace("{w}", word) }))
+  };
+}
+
+/* Turn "Put the [shovel] here." into HTML with a highlighted span */
+function markKeys(text) {
+  const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return safe.replace(/\[([^\]]+)\]/g, '<span class="key">$1</span>');
+}
+function plain(text) { return text.replace(/[\[\]]/g, ""); }
+
+/* =====================================================================
+   DRAWING THE CARDS  (like an xsl:for-each over the results)
+   ===================================================================== */
+let lastWords = [];
+function render(words) {
+  lastWords = words;
+  const out = document.getElementById("results");
+  out.innerHTML = "";
+  if (!words.length) {
+    out.innerHTML = '<p class="empty">Type or say a word first.<br><span class="es">Primero escriba o diga una palabra.</span></p>';
+    return;
+  }
+  const seen = new Set();                        // skip repeats, e.g. "shovel" and "pala"
+  words.forEach(word => {
+    const found = sentencesFor(word);
+    if (seen.has(found.label)) return;
+    seen.add(found.label);
+    found.lines.forEach(line => {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="word-tag">${found.label}${found.guess ? '<span class="guess-flag">template</span>' : ""}</div>
+        <p class="listen-note">Listen, then say it. / Escuche y repita.</p>
+        <p class="en">${markKeys(line.en)}</p>
+        <p class="es">${markKeys(line.es)}</p>
+        <div class="actions">
+          <button class="play">▶ Listen</button>
+          <button class="slow secondary">🐢 Slow</button>
+          <button class="play-es secondary">▶ Español</button>
+          <button class="say secondary">🎤 Say it</button>
+        </div>
+        <div class="feedback"></div>`;
+      // Wire up the buttons for this one card
+      card.querySelector(".play").onclick    = () => speak(plain(line.en), "en-US", 0.95);
+      card.querySelector(".slow").onclick    = () => speak(plain(line.en), "en-US", 0.6);
+      card.querySelector(".play-es").onclick = () => speak(plain(line.es), "es-US", 0.95);
+      card.querySelector(".say").onclick     = e => practice(plain(line.en), card.querySelector(".feedback"), e.currentTarget);
+      // In "Blanks" mode, tapping a blank reveals it
+      card.querySelectorAll(".en .key").forEach(k => k.onclick = () => k.classList.toggle("revealed"));
+      out.appendChild(card);
+    });
+  });
+}
+
+/* =====================================================================
+   PREVIEW: words wait here until the learner has checked them.
+   Each word: { text, alts }  (alts = other things the microphone may have heard)
+   ===================================================================== */
+let pending = [];
+
+/* Edit distance: how many letters to change to get from a to b */
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+/* Close spellings in the phrase bank (English, Spanish or alt forms) */
+function nearMatches(word) {
+  const w = normalize(word);
+  const allowed = w.length <= 4 ? 1 : 2;
+  const hits = [];
+  phraseBank.forEach(entry => {
+    [entry.en, entry.es, ...(entry.alt || [])].forEach(form => {
+      const dist = distance(w, normalize(form));
+      if (dist > 0 && dist <= allowed && !hits.some(h => h.form === form)) hits.push({ form, dist });
+    });
+  });
+  return hits.sort((a, b) => a.dist - b.dist).slice(0, 3).map(h => h.form);
+}
+
+function addWords(list, alts) {
+  const skipped = [];
+  list.forEach((text, i) => {
+    const known = lookup(text);
+    const dup = pending.some(p => normalize(p.text) === normalize(text) ||
+                                  (known && lookup(p.text) === known));
+    if (!dup) pending.push({ text, alts: (alts && alts[i]) || [] });
+    else skipped.push(text);
+  });
+  document.getElementById("micHint").textContent = skipped.length
+    ? "Already in your list / Ya está en su lista: " + skipped.join(", ")
+    : "Separate words with commas or “and”. / Separe con comas o “and”.";
+  drawPreview();
+}
+
+function drawPreview() {
+  const box = document.getElementById("wordList");
+  document.getElementById("preview").hidden = pending.length === 0;
+  document.getElementById("makeBtn").disabled = pending.length === 0;
+  box.innerHTML = "";
+  pending.forEach((item, i) => {
+    const entry = lookup(item.text);
+    const near = entry ? [] : nearMatches(item.text);
+    const heard = item.alts.filter(a => normalize(a) !== normalize(item.text));
+    const row = document.createElement("div");
+    row.className = "wordrow";
+    const status = entry ? "✓" : near.length ? "?" : "✎";
+    const meaning = entry ? (normalize(item.text) === normalize(entry.en) ? entry.es : entry.en + " · " + entry.es)
+                          : near.length ? "Did you mean…? / ¿Quiso decir…?" : "new word / palabra nueva";
+    row.innerHTML = `<span class="status" aria-hidden="true">${status}</span>
+      <span class="wtext"></span>
+      <button class="icon hear" aria-label="Hear / Escuchar">🔊</button>
+      <button class="icon edit" aria-label="Fix / Corregir">✏️</button>
+      <button class="icon del" aria-label="Remove / Quitar">✕</button>`;
+    const label = row.querySelector(".wtext");
+    label.textContent = item.text;
+    const small = document.createElement("small"); small.textContent = meaning; label.appendChild(small);
+
+    /* Hear it back: the learner can tell if the microphone got it wrong.
+       English words are read in English; Spanish words in Spanish then English. */
+    row.querySelector(".hear").onclick = () => {
+      if (entry && normalize(item.text) !== normalize(entry.en)) {
+        speak(item.text, "es-US", 0.9);
+        const u = new SpeechSynthesisUtterance(entry.en); u.lang = "en-US"; u.rate = 0.9;
+        speechSynthesis.speak(u);                     // queued after the Spanish word
+      } else speak(item.text, "en-US", 0.85);
+    };
+    row.querySelector(".del").onclick = () => { pending.splice(i, 1); drawPreview(); };
+    row.querySelector(".edit").onclick = () => {
+      const input = document.createElement("input");
+      input.type = "text"; input.value = item.text; input.spellcheck = true;
+      input.setAttribute("autocapitalize", "off");
+      label.replaceWith(input); input.focus(); input.select();
+      let finished = false;                       // Enter and blur can both fire
+      const done = () => { if (finished) return; finished = true; const v = input.value.trim(); if (v) { item.text = v; item.alts = []; } else pending.splice(i, 1); drawPreview(); };
+      input.addEventListener("keydown", e => { if (e.key === "Enter") done(); if (e.key === "Escape") drawPreview(); });
+      input.addEventListener("blur", done);
+    };
+
+    /* Suggestions: close spellings, or other things the microphone heard */
+    const options = [...new Set([...heard, ...near])].slice(0, 4);
+    if (options.length) {
+      const sug = document.createElement("div");
+      sug.className = "suggest";
+      options.forEach(o => {
+        const b = document.createElement("button");
+        b.textContent = o;
+        b.onclick = () => { item.text = o; item.alts = []; drawPreview(); };
+        sug.appendChild(b);
+      });
+      row.appendChild(sug);
+    }
+    box.appendChild(row);
+  });
+}
+
+function addFromBox() {
+  const box = document.getElementById("wordInput");
+  const words = splitWords(box.value);
+  if (words.length) { addWords(words); box.value = ""; }
+}
+document.getElementById("addBtn").onclick = addFromBox;
+document.getElementById("makeBtn").onclick = () => {
+  addFromBox();                                   // include anything still in the box
+  render(pending.map(p => p.text));
+  document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+};
+document.getElementById("wordInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") addFromBox();
+});
+
+/* =====================================================================
+   AUDIO OUT: the browser's built-in text-to-speech
+   ===================================================================== */
+function speak(text, lang, rate) {
+  speechSynthesis.cancel();                       // stop anything already playing
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang; u.rate = rate;
+  const voice = speechSynthesis.getVoices().find(v => v.lang.replace("_", "-").startsWith(lang.slice(0, 2)));
+  if (voice) u.voice = voice;
+  speechSynthesis.speak(u);
+}
+
+/* =====================================================================
+   AUDIO IN: the browser's speech recognition (Chrome, Edge, Safari)
+   ===================================================================== */
+const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function listenOnce(lang, button, onText) {
+  if (!Recognizer) { alertNoMic(); return; }
+  const rec = new Recognizer();
+  rec.lang = lang; rec.interimResults = false; rec.maxAlternatives = 3;
+  button.classList.add("listening"); button.disabled = true;
+  rec.onresult = e => onText(e.results[0][0].transcript, null,
+    Array.from(e.results[0]).slice(1).map(a => a.transcript));
+  rec.onerror  = e => onText("", e.error);
+  rec.onend    = () => { button.classList.remove("listening"); button.disabled = false; };
+  rec.start();
+}
+function alertNoMic() {
+  document.getElementById("micHint").textContent =
+    "This browser cannot listen. Try Chrome or Safari. / Este navegador no puede escuchar.";
+}
+if (!Recognizer) { document.getElementById("micBtn").disabled = true; alertNoMic(); }
+
+/* Microphone next to the text box: adds what was heard to the box */
+document.getElementById("micBtn").onclick = e => {
+  listenOnce(speakLang, e.currentTarget, (text, err, others) => {
+    if (!text) return;
+    /* The microphone gives its best guess plus up to 2 others. When a guess splits
+       into the same number of words, its words become per-word suggestions. */
+    const words = splitWords(text);
+    const alts = words.map(() => []);
+    (others || []).map(splitWords).filter(o => o.length === words.length)
+      .forEach(o => o.forEach((w, i) => alts[i].push(w)));
+    addWords(words, alts);
+  });
+};
+
+/* "Say it" on a card: compare what the learner said with the sentence.
+   Simple word-by-word check, not a pronunciation score. */
+function practice(target, feedbackBox, button) {
+  feedbackBox.textContent = "Listening… / Escuchando…";
+  listenOnce("en-US", button, (heard, err) => {
+    if (!heard) { feedbackBox.textContent = "I didn't hear you. Try again. / No le escuché."; return; }
+    const heardWords = normalize(heard).replace(/[,']/g, "").split(/\s+/);
+    const html = target.split(/\s+/).map(w => {
+      const bare = normalize(w).replace(/[,']/g, "");
+      return heardWords.includes(bare) ? `<span class="ok">${w}</span>` : `<span class="no">${w}</span>`;
+    }).join(" ");
+    feedbackBox.innerHTML = `You said: “${heard}”<br>${html}`;
+  });
+}
+</script>
+</body>
+</html>

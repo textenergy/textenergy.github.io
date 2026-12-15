@@ -1,0 +1,5 @@
+https://textenergy.github.io/General-Work/interrogatives-quiz.html
+https://textenergy.github.io/General-Work/number-practice-grid.html
+https://textenergy.github.io/General-Work/Dairy/work-vocab/dairy_quiz.html
+https://textenergy.github.io/General-Work/Landscaping/tools-image-quiz.html
+review quiz.css relative location of the SLOW svg needs some work in JS
