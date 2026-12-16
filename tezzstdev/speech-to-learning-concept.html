@@ -51,6 +51,9 @@ button:disabled { opacity: .45; }
 #addBtn { background: var(--accent-soft); color: var(--accent); }
 #micBtn.listening { background: #b3261e; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
+/* Box holds words the microphone heard: yellow until they are added with ＋ */
+.input-row input.heard { background: var(--key); border-color: var(--accent); }
+#addBtn.ready { background: var(--accent); color: #fff; animation: pulse 1s 3; }
 .hint { font-size: .85rem; color: var(--muted); margin-top: 6px; }
 
 /* Chips: small toggle buttons for place and language */
@@ -177,8 +180,8 @@ footer { font-size: .8rem; color: var(--muted); margin-top: 30px; }
 </section>
 
 <footer>
-  Mockup, December 2026. Words go to a check list first (preview); sentences are made only from checked words. Sentences come from a small built-in phrase bank; words not in the bank get a
-  general template sentence, marked <span class="guess-flag">template</span>.
+  Mockup, December 2026. Words go to a check list first (preview); sentences are made only from checked words. Sentences come from a small built-in phrase bank; words not in the bank get
+  general questions about the word, marked <span class="guess-flag">new word</span>.
 </footer>
 </main>
 
@@ -255,18 +258,21 @@ const phraseBank = [
     { place: "work", en: "I missed the [bus], so I'll be ten minutes late.", es: "Perdí el [autobús], así que llegaré diez minutos tarde." } ] }
 ];
 
-/* Template sentences for words NOT in the phrase bank.
-   {w} = the learner's word. These are a GUESS at how a fallback could work:
-   they are grammatical for most nouns, but awkward for verbs or adjectives. */
-const templates = {
-  work:   [ { en: "Where do we keep the [{w}]?",      es: "¿Dónde guardamos [{w}]?" },
-            { en: "Can you show me how to use the [{w}]?", es: "¿Me puede enseñar a usar [{w}]?" } ],
-  home:   [ { en: "We need a new [{w}] at home.",     es: "Necesitamos [{w}] nuevo en casa." } ],
-  store:  [ { en: "Excuse me, where can I find [{w}]?", es: "Disculpe, ¿dónde encuentro [{w}]?" } ],
-  clinic: [ { en: "I have a question about [{w}].",   es: "Tengo una pregunta sobre [{w}]." } ],
-  any:    [ { en: "Excuse me, where can I find [{w}]?", es: "Disculpe, ¿dónde encuentro [{w}]?" },
-            { en: "I have a question about [{w}].",   es: "Tengo una pregunta sobre [{w}]." } ]
-};
+/* Sentence stems for words NOT in the phrase bank.
+   {w} = the learner's word. The stems talk ABOUT the word ("What does 'snow' mean?")
+   instead of using it, so they work for any part of speech: noun, verb, adjective.
+   They are also useful phrases on their own, for asking a coworker or teacher.
+   Each unknown word gets 2 stems; the next unknown word starts where the last one stopped,
+   so a list of new words shows different stems. Place (Work, Home...) does not apply. */
+const stems = [
+  { en: "What does “[{w}]” mean?",                es: "¿Qué significa “[{w}]”?" },
+  { en: "The word “[{w}]” is new to me.",          es: "La palabra “[{w}]” es nueva para mí." },
+  { en: "How do you say “[{w}]” in Spanish?",      es: "¿Cómo se dice “[{w}]” en español?" },
+  { en: "Can you use “[{w}]” in a sentence?",      es: "¿Puede usar “[{w}]” en una oración?" },
+  { en: "Can you say “[{w}]” again, please?",      es: "¿Puede repetir “[{w}]”, por favor?" },
+  { en: "How do you spell “[{w}]”?",               es: "¿Cómo se escribe “[{w}]”?" }
+];
+let stemTurn = 0;   // which stem the next unknown word starts with; reset in render()
 
 /* =====================================================================
    SETTINGS chosen by the learner (like global parameters in XSLT)
@@ -329,11 +335,12 @@ function sentencesFor(word) {
     if (lines.length === 0) lines = entry.lines;        // nothing for this place: use any
     return { label: entry.en + " · " + entry.es, guess: false, lines: lines.slice(0, 2) };
   }
-  // Not in the bank: fill in a template
-  const t = templates[place] || templates.any;
+  // Not in the bank: take the next 2 stems in turn
+  const picked = [stems[stemTurn % stems.length], stems[(stemTurn + 1) % stems.length]];
+  stemTurn += 2;
   return {
     label: word + " · (sin traducción)", guess: true,
-    lines: t.map(x => ({ en: x.en.replace("{w}", word), es: x.es.replace("{w}", word) }))
+    lines: picked.map(x => ({ en: x.en.replace("{w}", word), es: x.es.replace("{w}", word) }))
   };
 }
 
@@ -350,6 +357,7 @@ function plain(text) { return text.replace(/[\[\]]/g, ""); }
 let lastWords = [];
 function render(words) {
   lastWords = words;
+  stemTurn = 0;
   const out = document.getElementById("results");
   out.innerHTML = "";
   if (!words.length) {
@@ -365,7 +373,7 @@ function render(words) {
       const card = document.createElement("article");
       card.className = "card";
       card.innerHTML = `
-        <div class="word-tag">${found.label}${found.guess ? '<span class="guess-flag">template</span>' : ""}</div>
+        <div class="word-tag">${found.label}${found.guess ? '<span class="guess-flag">new word</span>' : ""}</div>
         <p class="listen-note">Listen, then say it. / Escuche y repita.</p>
         <p class="en">${markKeys(line.en)}</p>
         <p class="es">${markKeys(line.es)}</p>
@@ -436,7 +444,7 @@ function addWords(list, alts) {
 function drawPreview() {
   const box = document.getElementById("wordList");
   document.getElementById("preview").hidden = pending.length === 0;
-  document.getElementById("makeBtn").disabled = pending.length === 0;
+  updateMakeBtn();
   box.innerHTML = "";
   pending.forEach((item, i) => {
     const entry = lookup(item.text);
@@ -494,10 +502,26 @@ function drawPreview() {
   });
 }
 
+/* What the microphone last put in the box, with its other guesses.
+   Used only if the learner adds the box without changing it. */
+let micFill = null;
+
 function addFromBox() {
   const box = document.getElementById("wordInput");
   const words = splitWords(box.value);
-  if (words.length) { addWords(words); box.value = ""; }
+  let alts;
+  if (micFill && micFill.text === box.value) {
+    /* The microphone gives its best guess plus up to 2 others. When a guess splits
+       into the same number of words, its words become per-word suggestions. */
+    alts = words.map(() => []);
+    micFill.others.map(splitWords).filter(o => o.length === words.length)
+      .forEach(o => o.forEach((w, i) => alts[i].push(w)));
+  }
+  if (words.length) { addWords(words, alts); box.value = ""; }
+  micFill = null;
+  box.classList.remove("heard");
+  document.getElementById("addBtn").classList.remove("ready");
+  updateMakeBtn();
 }
 document.getElementById("addBtn").onclick = addFromBox;
 document.getElementById("makeBtn").onclick = () => {
@@ -508,6 +532,15 @@ document.getElementById("makeBtn").onclick = () => {
 document.getElementById("wordInput").addEventListener("keydown", e => {
   if (e.key === "Enter") addFromBox();
 });
+document.getElementById("wordInput").addEventListener("input", e => {
+  if (!e.target.value) e.target.classList.remove("heard");
+  updateMakeBtn();
+});
+/* "Make sentences" works when there are words in the list OR in the box */
+function updateMakeBtn() {
+  document.getElementById("makeBtn").disabled =
+    pending.length === 0 && !document.getElementById("wordInput").value.trim();
+}
 
 /* =====================================================================
    AUDIO OUT: the browser's built-in text-to-speech
@@ -526,13 +559,17 @@ function speak(text, lang, rate) {
    ===================================================================== */
 const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-function listenOnce(lang, button, onText) {
+/* onLive (optional) is called with partial text while the person is still speaking */
+function listenOnce(lang, button, onText, onLive) {
   if (!Recognizer) { alertNoMic(); return; }
   const rec = new Recognizer();
-  rec.lang = lang; rec.interimResults = false; rec.maxAlternatives = 3;
+  rec.lang = lang; rec.interimResults = !!onLive; rec.maxAlternatives = 3;
   button.classList.add("listening"); button.disabled = true;
-  rec.onresult = e => onText(e.results[0][0].transcript, null,
-    Array.from(e.results[0]).slice(1).map(a => a.transcript));
+  rec.onresult = e => {
+    const r = e.results[0];
+    if (!r.isFinal) { if (onLive) onLive(r[0].transcript); return; }
+    onText(r[0].transcript, null, Array.from(r).slice(1).map(a => a.transcript));
+  };
   rec.onerror  = e => onText("", e.error);
   rec.onend    = () => { button.classList.remove("listening"); button.disabled = false; };
   rec.start();
@@ -543,18 +580,27 @@ function alertNoMic() {
 }
 if (!Recognizer) { document.getElementById("micBtn").disabled = true; alertNoMic(); }
 
-/* Microphone next to the text box: adds what was heard to the box */
+/* Microphone next to the text box: works like phone dictation.
+   What is heard appears IN the box (live, while speaking). The learner checks it,
+   fixes it with the keyboard if needed, then taps ＋ to add it to the list. */
 document.getElementById("micBtn").onclick = e => {
+  const box = document.getElementById("wordInput");
+  const before = box.value.trim();                 // keep anything already typed
+  const join = t => before ? before + ", " + t : t;
+  box.classList.add("heard");
   listenOnce(speakLang, e.currentTarget, (text, err, others) => {
-    if (!text) return;
-    /* The microphone gives its best guess plus up to 2 others. When a guess splits
-       into the same number of words, its words become per-word suggestions. */
-    const words = splitWords(text);
-    const alts = words.map(() => []);
-    (others || []).map(splitWords).filter(o => o.length === words.length)
-      .forEach(o => o.forEach((w, i) => alts[i].push(w)));
-    addWords(words, alts);
-  });
+    if (!text) {
+      box.value = before;
+      if (!before) box.classList.remove("heard");
+      return;
+    }
+    box.value = join(text);
+    micFill = { text: box.value, others: (others || []).map(join) };
+    updateMakeBtn();
+    document.getElementById("addBtn").classList.add("ready");
+    document.getElementById("micHint").textContent =
+      "Check the words, then tap ＋. / Revise las palabras y toque ＋.";
+  }, live => { box.value = join(live); });
 };
 
 /* "Say it" on a card: compare what the learner said with the sentence.
