@@ -1,0 +1,42 @@
+first name
+middle name
+family name
+country of birth
+current residence
+city
+state
+street address
+apartment number
+zip code
+employer
+occupation
+number of children
+marital status
+previous address
+trip
+what countries
+how much time outside
+how many trips outside
+age
+height
+habitually
+verify
+marital status
+swear
+registerd
+spouse
+current home address
+date of birth
+advocated
+failed to
+federal
+exempt
+prior
+pending
+have you ever
+member
+resident
+requested
+disability
+dependents
+

@@ -1,0 +1,131 @@
+body {
+  font-family: Georgia, serif;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 30px;
+  background-color: #f4f4f4;
+  color: #111;
+}
+h1 {
+  font-size: 1.4em;
+  color: #003366;
+  border-bottom: 2px solid #003366;
+  padding-bottom: 8px;
+}
+h2 {
+  color: #003366;
+}
+.disclaimer {
+  color: #b30000;
+  background: #fff7cc;
+  border: 1px solid #e6c200;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin: 10px 0 20px 0;
+}
+nav.part-nav {
+  background-color: #ffffff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  font-size: 0.95em;
+}
+nav.part-nav a {
+  color: #003366;
+  text-decoration: none;
+  margin: 0 4px;
+}
+nav.part-nav a:hover {
+  text-decoration: underline;
+}
+nav.part-nav a.current {
+  font-weight: bold;
+  text-decoration: underline;
+}
+nav.part-nav .sep {
+  color: #999;
+}
+nav.part-nav .subgroup {
+  display: inline;
+  padding-left: 4px;
+  border-left: 2px solid #dce6f0;
+  margin-left: 4px;
+}
+.image-section {
+  background-color: #eeffdd;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 24px 28px;
+  margin-bottom: 28px;
+}
+.image-id {
+  font-family: monospace;
+  font-size: 0.85em;
+  color: #666;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 6px;
+}
+.form-part-heading {
+  font-weight: bold;
+  font-size: 1.05em;
+}
+p { margin: 0.5em 0; }
+ol, ul { margin: 0.4em 0 0.4em 1.5em; padding: 0; }
+li::marker { font-weight: bold; }
+ol.item-prefixed {
+  list-style: none;
+  margin-left: 0.5em;
+}
+li { margin-bottom: 0.5em; }
+.note-block {
+  background-color: #f0f4f8;
+  border-left: 4px solid #003366;
+  padding: 8px 12px;
+  margin: 10px 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+}
+th, td {
+  border: 1px solid #999;
+  padding: 6px 8px;
+  font-size: 0.9em;
+  text-align: left;
+  vertical-align: top;
+}
+th { background-color: #dce6f0; font-weight: bold; }
+.duplicate-note {
+  color: #888;
+  font-style: italic;
+  font-size: 0.9em;
+}
+.screenshot-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  text-align: center;
+}
+.screenshot-wrap img {
+  display: inline-block;
+  max-width: 100%;
+  cursor: zoom-in;
+  transition: max-width 0.2s ease;
+}
+.screenshot-wrap img.expanded {
+  max-width: none;
+  width: 700px;
+  cursor: zoom-out;
+  display: block;
+  text-align: left;
+}
+footer.credit {
+  font-size: 0.85em;
+  color: #555;
+  margin-top: 24px;
+  border-top: 1px solid #ccc;
+  padding-top: 10px;
+}
