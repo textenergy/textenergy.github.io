@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="qa-vocab" content="commands:machines">
+<title>Safety: Machines / Seguridad: Máquinas</title>
+<!--
+Copyright (c) 2027 Dorothy J. Hoskins
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+-->
+<link rel="stylesheet" href="commands.css">
+</head>
+<body>
+<nav><a href="index.html">Home / Al inicio</a></nav>
+<h1>Safety: Machines / <span class="es">Seguridad: Máquinas</span></h1>
+
+<div class="tabs" id="lists" role="group" aria-label="Lists / Listas"></div>
+<div class="tabs" id="steps" role="group" aria-label="Steps / Pasos">
+  <button data-step="listen">1. Listen<br><span class="es">Escuchar</span></button>
+  <button data-step="choose">2. Choose<br><span class="es">Elegir</span></button>
+  <button data-step="say">3. Say<br><span class="es">Decir</span></button>
+</div>
+
+<main id="main"></main>
+
+<nav class="links" aria-label="More commands / Más instrucciones">
+  <a href="commands.html">Commands / <span class="es">Instrucciones</span></a>
+  <a href="safety-silage.html">⚠️ Safety: Silage / <span class="es">Seguridad: Ensilaje</span></a>
+</nav>
+
+<details class="note">
+  <summary>Sound, microphone and privacy / Sonido, micrófono y privacidad</summary>
+  <p>No sound? Turn up the volume and install an English voice.<br>
+     <span class="es">¿No hay sonido? Suba el volumen e instale una voz en inglés.</span></p>
+  <p>Android: Settings → Language &amp; Input → Text-to-speech<br>
+     iPhone: Settings → Accessibility → Spoken Content → Voices → English</p>
+  <p>The microphone is optional. If you use it, your phone's browser may send the sound to its speech service (for example, Google or Apple). This page does not save your voice.<br>
+     <span class="es">El micrófono es opcional. Si lo usa, el navegador puede enviar el sonido a su servicio de voz (por ejemplo, Google o Apple). Esta página no guarda su voz.</span></p>
+</details>
+
+<footer>© 2027 Dorothy J. Hoskins | <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Free to use, modify, and share with attribution</footer>
+
+<script>
+/* ═══════════════ LESSON DATA: edit here ═══════════════
+   en / es           the command and its meaning
+   sentEn / sentEs   the command used in a situation (round 2)
+*/
+const LISTS = {
+  machines: { en: 'Machines', es: 'Máquinas', items: [
+    { en: 'Vest on!',                es: '¡Chaleco puesto!',            sentEn: 'Vest on! We start now.',                 sentEs: '¡Chaleco puesto! Empezamos ahora.' },
+    { en: 'No loose clothes!',       es: '¡Nada de ropa suelta!',       sentEn: 'No loose clothes near the machine!',     sentEs: '¡Nada de ropa suelta cerca de la máquina!' },
+    { en: 'Stay clear!',             es: '¡Mantente alejado!',          sentEn: 'Stay clear! The tractor is moving.',     sentEs: '¡Mantente alejado! El tractor se está moviendo.' },
+    { en: 'Check your mirrors!',     es: '¡Revisa los espejos!',        sentEn: 'Check your mirrors before you back up.', sentEs: 'Revisa los espejos antes de dar marcha atrás.' },
+    { en: 'Watch for workers!',      es: '¡Atento a los trabajadores!', sentEn: 'Watch for workers behind the truck.',    sentEs: 'Atento a los trabajadores detrás de la camioneta.' },
+    { en: 'Shut down before repair!', es: '¡Apaga antes de reparar!',   sentEn: 'Shut down before repair. Take the key.', sentEs: 'Apaga antes de reparar. Quita la llave.' },
+    { en: 'Stop before adjusting!',  es: '¡Para antes de ajustar!',     sentEn: 'Stop before adjusting the machine.',     sentEs: 'Para antes de ajustar la máquina.' },
+    { en: 'Stay away from blades!',  es: '¡Aléjate de las cuchillas!',  sentEn: 'Stay away from blades when they move.',  sentEs: 'Aléjate de las cuchillas cuando se mueven.' }
+  ]}
+};
+</script>
+<script src="commands.js"></script>
+</body>
+</html>

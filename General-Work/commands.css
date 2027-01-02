@@ -1,0 +1,46 @@
+/* Shared by commands.html, safety-machines.html and safety-silage.html
+Copyright (c) 2027 Dorothy J. Hoskins
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+*/
+* { box-sizing: border-box; }
+body { font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 14px; color: #222; line-height: 1.4; }
+h1 { font-size: 1.3rem; margin: 12px 0; }
+button { font-family: inherit; font-size: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid #2196F3; outline-offset: 2px; }
+[hidden] { display: none !important; }
+.es { font-style: italic; }
+
+.tabs { display: flex; gap: 6px; margin: 10px 0; }
+.tabs button { flex: 1; min-width: 0; min-height: 52px; padding: 6px 4px; font-size: 15px; background: #fff; border: 2px solid #1a5c2a; border-radius: 6px; color: #1a3a08; }
+.tabs button[aria-pressed="true"] { background: #1a5c2a; color: #fff; font-weight: bold; }
+#steps button { border-color: #b89600; }
+#steps button[aria-pressed="true"] { background: #f5c800; color: #111; }
+
+.row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #ddd; padding: 10px 0; }
+.row .words { flex: 1; min-width: 0; }
+.row .en { font-size: 19px; font-weight: bold; }
+.play { flex: 0 0 52px; height: 52px; padding: 0; background: #1a5c2a; border: none; border-radius: 8px; }
+.play svg { width: 28px; height: 28px; fill: #fff; vertical-align: middle; }
+.play.playing { background: #e06010; }
+
+.big { display: block; width: 100%; min-height: 60px; margin: 10px 0; font-size: 18px; font-weight: bold; border-radius: 8px; border: 2px solid #1a5c2a; background: lightgreen; color: #111; }
+.small { min-height: 46px; padding: 8px 14px; border-radius: 6px; border: 1px solid #2196F3; background: #E3F2FD; color: #0D47A1; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { display: block; width: 100%; min-height: 56px; margin: 8px 0; padding: 10px; text-align: left; font-size: 18px; background: #fff; color: #222; border: 3px solid #333; border-radius: 6px; }
+.choice.right { background: #6B46C1; border-color: #6B46C1; color: #fff; }
+.choice.wrong { background: #FFE0E0; border-color: #e53935; }
+.line { min-height: 62px; font-size: 19px; font-weight: bold; }
+.line .es { display: block; font-size: 17px; font-weight: normal; }
+.count { font-weight: bold; }
+.mic { background: #fff; border-color: #c62828; }
+.mic.on { background: #c62828; color: #fff; }
+.ok { color: #1a5c2a; font-weight: bold; }
+.again { color: #b34700; text-decoration: underline wavy; }
+.note { background: #FFF9C4; border-left: 4px solid #FBC02D; border-radius: 4px; padding: 10px 12px; margin: 18px 0; font-size: 14px; }
+.done { background: #E8F5E9; border-left: 4px solid #4CAF50; border-radius: 4px; padding: 14px; font-size: 18px; margin: 12px 0; }
+footer { margin-top: 30px; padding-top: 14px; border-top: 1px solid #ddd; text-align: center; font-size: 13px; color: #555; }
+.links a { display: block; min-height: 52px; margin: 8px 0; padding: 12px; border: 2px solid #1a5c2a; border-radius: 6px; color: #1a3a08; font-size: 17px; }
+#lists { flex-wrap: wrap; }
+#lists button { flex: 1 0 40%; }   /* two list buttons per row */
+.tone { display: block; margin-top: 4px; font-size: 14px; font-weight: normal; color: #9a3412; }
